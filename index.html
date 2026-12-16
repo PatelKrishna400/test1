@@ -99,15 +99,14 @@
             <span class="text-[11px] font-semibold text-gray-500 mt-2">Scan QR or Click Pay Now</span>
           </div>
 
-          <!-- Pay Now Button Only (Clicking unlocks the form) -->
+          <!-- Pay Now Button Only (Downloads QR & unlocks the form) -->
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <a id="upi-pay-link" href="upi://pay?pa=patelkrishnam0911@okicici&pn=PlayerRegistration&cu=INR"
-              target="_blank" rel="noopener noreferrer"
+            <button type="button" id="upi-pay-link"
               onclick="handleUpiPayClick()"
               class="flex-1 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-center">
-              <i class="fa-solid fa-indian-rupee-sign"></i>
-              <span id="pay-now-btn-text">Pay Now (UPI)</span>
-            </a>
+              <i class="fa-solid fa-qrcode"></i>
+              <span id="pay-now-btn-text">Pay Now</span>
+            </button>
           </div>
           <p id="display-upi-note" class="text-xs text-gray-500 text-center sm:text-left">
             Click "Pay Now" to complete payment and automatically unlock the registration form.
@@ -949,18 +948,13 @@
       const upiId = settings.upiId || DEFAULT_SETTINGS.upiId;
       const amount = settings.amount ? String(settings.amount).trim() : '';
 
-      // Update UI UPI/Payment deep link (UPI ID hidden)
-      let upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Player Registration')}&cu=INR`;
       if (amount && Number(amount) > 0) {
-        upiUri += `&am=${encodeURIComponent(amount)}`;
         document.getElementById('pay-now-btn-text').textContent = `Pay ₹${amount} Now`;
-        document.getElementById('display-upi-note').textContent = `Complete ₹${amount} payment to unlock the registration form.`;
+        document.getElementById('display-upi-note').textContent = `Click "Pay ₹${amount} Now" to download the QR code and unlock the registration form.`;
       } else {
         document.getElementById('pay-now-btn-text').textContent = 'Pay Now';
-        document.getElementById('display-upi-note').textContent = `Click "Pay Now" to complete payment and unlock the registration form.`;
+        document.getElementById('display-upi-note').textContent = `Click "Pay Now" to download the QR code and unlock the registration form.`;
       }
-      const finalPaymentUrl = (settings.paymentUrl || '').trim() || upiUri;
-      document.getElementById('upi-pay-link').href = finalPaymentUrl;
 
       // Show/hide Admin-uploaded Payment QR image
       const qrWrapper = document.getElementById('user-qr-wrapper');
