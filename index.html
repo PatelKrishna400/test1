@@ -90,24 +90,25 @@
           </span>
         </div>
 
-        <div class="mt-5">
-          <!-- Pay Now & Open Form Buttons Only -->
+        <div class="mt-5 space-y-4">
+          <!-- Optional Admin-Uploaded Payment QR Image -->
+          <div id="user-qr-wrapper" class="hidden flex flex-col items-center justify-center bg-white border border-gray-200 rounded-2xl p-4">
+            <img id="user-payment-qr-img" src="" alt="Payment QR Code" class="w-44 h-44 object-contain rounded-lg border border-gray-100">
+            <span class="text-[11px] font-semibold text-gray-500 mt-2">Scan QR or Click Pay Now</span>
+          </div>
+
+          <!-- Pay Now Button Only (Clicking unlocks the form) -->
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <a id="upi-pay-link" href="upi://pay?pa=patelkrishnam0911@okicici&pn=PlayerRegistration&cu=INR"
+              target="_blank" rel="noopener noreferrer"
               onclick="handleUpiPayClick()"
               class="flex-1 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-center">
               <i class="fa-solid fa-indian-rupee-sign"></i>
               <span id="pay-now-btn-text">Pay Now (UPI)</span>
             </a>
-
-            <button type="button" id="unlock-form-btn" onclick="unlockRegistrationForm(true)"
-              class="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-lock-open text-emerald-400"></i>
-              <span>I Have Paid — Open Form</span>
-            </button>
           </div>
-          <p id="display-upi-note" class="text-xs text-gray-500 mt-2.5 text-center sm:text-left">
-            Pay via GPay, PhonePe, Paytm, or any UPI app and save your payment screenshot.
+          <p id="display-upi-note" class="text-xs text-gray-500 text-center sm:text-left">
+            Click "Pay Now" to complete payment and automatically unlock the registration form.
           </p>
         </div>
       </div>
@@ -121,13 +122,8 @@
           </div>
           <h3 class="text-base font-bold text-gray-900">Step 2: Registration Form Locked</h3>
           <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-            Click <strong>"Pay Now (UPI)"</strong> or <strong>"I Have Paid — Open Form"</strong> above to unlock the Name, City, Phone, Player Photo, Aadhar Card & UPI Verification upload form.
+            Click <strong>"Pay Now"</strong> above to complete payment and unlock the Name, City, Phone, Player Photo, Aadhar Card &amp; UPI Verification upload form.
           </p>
-          <button type="button" onclick="unlockRegistrationForm(true)"
-            class="mt-4 inline-flex items-center gap-2 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 text-xs font-semibold px-4 py-2 rounded-xl transition">
-            <i class="fa-solid fa-unlock text-red-600"></i>
-            <span>Open Registration Form</span>
-          </button>
         </div>
 
         <!-- Actual Registration Form Card (Hidden until unlocked) -->
@@ -400,11 +396,32 @@
                 class="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600">
             </div>
 
-            <div class="lg:col-span-4">
+            <div class="lg:col-span-6">
+              <label for="setting-payment-url" class="block text-xs font-semibold text-gray-700 mb-1">Custom Payment URL (Optional)</label>
+              <input type="url" id="setting-payment-url" placeholder="https://... or leave blank for UPI link"
+                class="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600">
+            </div>
+
+            <div class="lg:col-span-5">
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Payment QR Image (Optional)</label>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer flex-1 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 text-xs font-semibold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-qrcode text-red-600"></i>
+                  <span id="setting-qr-label">Upload QR Image</span>
+                  <input type="file" id="setting-qr-input" accept="image/*" class="hidden" onchange="handleSettingQrUpload(event)">
+                </label>
+                <button type="button" id="setting-qr-clear-btn" onclick="clearSettingQr()"
+                  class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5">
               <label for="setting-lock-mode" class="block text-xs font-semibold text-gray-700 mb-1">Form Unlock Mode</label>
               <select id="setting-lock-mode"
                 class="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600">
-                <option value="require_payment">Require UPI Payment Click First (Locked)</option>
+                <option value="require_payment">Require Payment Click First (Locked)</option>
                 <option value="always_open">Always Open Form Directly (Unlocked)</option>
               </select>
             </div>
@@ -676,6 +693,7 @@
     const firebaseConfig = {
       apiKey: "AIzaSyC5ZCqu3DM_tTDlxmunN75CJsvVAiWQUII",
       authDomain: "players-949ed.firebaseapp.com",
+      databaseURL: "https://players-949ed-default-rtdb.firebaseio.com",
       projectId: "players-949ed",
       storageBucket: "players-949ed.firebasestorage.app",
       messagingSenderId: "13283754158",
@@ -703,6 +721,8 @@
     const DEFAULT_SETTINGS = {
       upiId: 'patelkrishnam0911@okicici',
       amount: '',
+      paymentUrl: '',
+      qrImage: '',
       lockMode: 'require_payment' // 'require_payment' | 'always_open'
     };
 
@@ -867,24 +887,46 @@
       const upiId = settings.upiId || DEFAULT_SETTINGS.upiId;
       const amount = settings.amount ? String(settings.amount).trim() : '';
 
-      // Update UI UPI deep link (UPI ID & QR hidden)
+      // Update UI UPI/Payment deep link (UPI ID hidden)
       let upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Player Registration')}&cu=INR`;
       if (amount && Number(amount) > 0) {
         upiUri += `&am=${encodeURIComponent(amount)}`;
-        document.getElementById('pay-now-btn-text').textContent = `Pay ₹${amount} Now (UPI)`;
-        document.getElementById('display-upi-note').textContent = `Pay ₹${amount} via any UPI app and save your payment screenshot.`;
+        document.getElementById('pay-now-btn-text').textContent = `Pay ₹${amount} Now`;
+        document.getElementById('display-upi-note').textContent = `Complete ₹${amount} payment to unlock the registration form.`;
       } else {
-        document.getElementById('pay-now-btn-text').textContent = 'Pay Now (UPI)';
-        document.getElementById('display-upi-note').textContent = `Pay via GPay, PhonePe, Paytm, or any UPI app and save your screenshot.`;
+        document.getElementById('pay-now-btn-text').textContent = 'Pay Now';
+        document.getElementById('display-upi-note').textContent = `Click "Pay Now" to complete payment and unlock the registration form.`;
       }
-      document.getElementById('upi-pay-link').href = upiUri;
+      const finalPaymentUrl = (settings.paymentUrl || '').trim() || upiUri;
+      document.getElementById('upi-pay-link').href = finalPaymentUrl;
+
+      // Show/hide Admin-uploaded Payment QR image
+      const qrWrapper = document.getElementById('user-qr-wrapper');
+      const qrImg = document.getElementById('user-payment-qr-img');
+      if (settings.qrImage) {
+        qrImg.src = settings.qrImage;
+        qrWrapper.classList.remove('hidden');
+      } else {
+        qrImg.src = '';
+        qrWrapper.classList.add('hidden');
+      }
 
       // Sync Admin Settings form inputs
       const settingUpiInput = document.getElementById('setting-upi-id');
       if (settingUpiInput) {
         settingUpiInput.value = upiId;
         document.getElementById('setting-upi-amount').value = amount;
+        document.getElementById('setting-payment-url').value = settings.paymentUrl || '';
         document.getElementById('setting-lock-mode').value = settings.lockMode;
+        const qrClearBtn = document.getElementById('setting-qr-clear-btn');
+        const qrLabel = document.getElementById('setting-qr-label');
+        if (settings.qrImage) {
+          qrClearBtn.classList.remove('hidden');
+          qrLabel.textContent = 'Change QR Image';
+        } else {
+          qrClearBtn.classList.add('hidden');
+          qrLabel.textContent = 'Upload QR Image';
+        }
       }
 
       // Apply lock/unlock state
@@ -954,10 +996,28 @@
     }
 
     function handleUpiPayClick() {
-      const badge = document.getElementById('payment-step-badge');
-      badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-100 text-blue-800';
-      badge.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i><span>UPI App Opened — Click "I Have Paid" Next</span>';
-      showToast('Opening UPI payment. Click "I Have Paid — Open Form" after paying.');
+      unlockRegistrationForm(true);
+    }
+
+    async function handleSettingQrUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file, 480, 0.75);
+        cachedSettings = { ...getSettings(), qrImage: compressed };
+        applyPaymentAndLockSettings();
+        showToast('QR image ready. Click "Save Settings" to apply.');
+      } catch {
+        showToast('Please select a valid QR image.', 'error');
+      }
+    }
+
+    function clearSettingQr() {
+      cachedSettings = { ...getSettings(), qrImage: '' };
+      const input = document.getElementById('setting-qr-input');
+      if (input) input.value = '';
+      applyPaymentAndLockSettings();
+      showToast('QR image removed. Click "Save Settings" to apply.');
     }
 
     function unlockRegistrationForm(notify = false) {
@@ -989,6 +1049,7 @@
       e.preventDefault();
       const newUpi = document.getElementById('setting-upi-id').value.trim();
       const newAmount = document.getElementById('setting-upi-amount').value.trim();
+      const newPaymentUrl = document.getElementById('setting-payment-url').value.trim();
       const newLockMode = document.getElementById('setting-lock-mode').value;
 
       if (!newUpi) {
@@ -1003,6 +1064,8 @@
       await saveSettings({
         upiId: newUpi,
         amount: newAmount,
+        paymentUrl: newPaymentUrl,
+        qrImage: cachedSettings.qrImage || '',
         lockMode: newLockMode
       });
       applyPaymentAndLockSettings();
@@ -1969,6 +2032,8 @@
     window.switchView = switchView;
     window.copyUpiId = copyUpiId;
     window.handleUpiPayClick = handleUpiPayClick;
+    window.handleSettingQrUpload = handleSettingQrUpload;
+    window.clearSettingQr = clearSettingQr;
     window.testAndSyncFirebase = testAndSyncFirebase;
     window.unlockRegistrationForm = unlockRegistrationForm;
     window.handleImageUpload = handleImageUpload;
