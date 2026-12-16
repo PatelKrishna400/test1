@@ -101,49 +101,25 @@
           </span>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-          <!-- Dynamic Generated UPI QR Canvas -->
-          <div class="md:col-span-4 flex flex-col items-center justify-center bg-white border border-gray-200 rounded-2xl p-4">
-            <canvas id="upi-qr-canvas" width="160" height="160" class="w-36 h-36 rounded-lg"></canvas>
-            <span class="text-[11px] font-semibold text-gray-500 mt-2">Scan or Tap Pay Now</span>
+        <div class="mt-5">
+          <!-- Pay Now & Open Form Buttons Only -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <a id="upi-pay-link" href="upi://pay?pa=patelkrishnam0911@okicici&pn=PlayerRegistration&cu=INR"
+              onclick="handleUpiPayClick()"
+              class="flex-1 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-center">
+              <i class="fa-solid fa-indian-rupee-sign"></i>
+              <span id="pay-now-btn-text">Pay Now (UPI)</span>
+            </a>
+
+            <button type="button" id="unlock-form-btn" onclick="unlockRegistrationForm(true)"
+              class="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-lock-open text-emerald-400"></i>
+              <span>I Have Paid — Open Form</span>
+            </button>
           </div>
-
-          <!-- UPI ID, Copy & Action Buttons -->
-          <div class="md:col-span-8 space-y-4">
-            <div>
-              <span class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Official UPI ID</span>
-              <div class="flex items-center justify-between gap-2 bg-white border border-gray-300 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <i class="fa-solid fa-building-columns text-red-600 shrink-0"></i>
-                  <span id="display-upi-id" class="font-mono text-sm sm:text-base font-bold text-gray-900 truncate select-all">patelkrishnam0911@okicici</span>
-                </div>
-                <button type="button" onclick="copyUpiId()"
-                  class="shrink-0 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                  <i class="fa-regular fa-copy"></i>
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p id="display-upi-note" class="text-xs text-gray-500 mt-1.5">
-                Pay via GPay, PhonePe, Paytm, or any UPI app and save your payment screenshot.
-              </p>
-            </div>
-
-            <!-- Pay Now & Open Form Buttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-              <a id="upi-pay-link" href="upi://pay?pa=patelkrishnam0911@okicici&pn=PlayerRegistration&cu=INR"
-                onclick="handleUpiPayClick()"
-                class="flex-1 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-center">
-                <i class="fa-solid fa-indian-rupee-sign"></i>
-                <span id="pay-now-btn-text">Pay Now (UPI)</span>
-              </a>
-
-              <button type="button" id="unlock-form-btn" onclick="unlockRegistrationForm(true)"
-                class="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-lock-open text-emerald-400"></i>
-                <span>I Have Paid — Open Form</span>
-              </button>
-            </div>
-          </div>
+          <p id="display-upi-note" class="text-xs text-gray-500 mt-2.5 text-center sm:text-left">
+            Pay via GPay, PhonePe, Paytm, or any UPI app and save your payment screenshot.
+          </p>
         </div>
       </div>
 
@@ -895,21 +871,17 @@
       const upiId = settings.upiId || DEFAULT_SETTINGS.upiId;
       const amount = settings.amount ? String(settings.amount).trim() : '';
 
-      // Update UI UPI text & deep link
-      document.getElementById('display-upi-id').textContent = upiId;
+      // Update UI UPI deep link (UPI ID & QR hidden)
       let upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Player Registration')}&cu=INR`;
       if (amount && Number(amount) > 0) {
         upiUri += `&am=${encodeURIComponent(amount)}`;
         document.getElementById('pay-now-btn-text').textContent = `Pay ₹${amount} Now (UPI)`;
-        document.getElementById('display-upi-note').textContent = `Pay ₹${amount} to ${upiId} via any UPI app and save your payment screenshot.`;
+        document.getElementById('display-upi-note').textContent = `Pay ₹${amount} via any UPI app and save your payment screenshot.`;
       } else {
         document.getElementById('pay-now-btn-text').textContent = 'Pay Now (UPI)';
-        document.getElementById('display-upi-note').textContent = `Pay to ${upiId} via GPay, PhonePe, Paytm, or any UPI app and save your screenshot.`;
+        document.getElementById('display-upi-note').textContent = `Pay via GPay, PhonePe, Paytm, or any UPI app and save your screenshot.`;
       }
       document.getElementById('upi-pay-link').href = upiUri;
-
-      // Render crisp stylized QR code graphic for the active UPI ID
-      drawStylizedUpiQr(upiUri);
 
       // Sync Admin Settings form inputs
       const settingUpiInput = document.getElementById('setting-upi-id');
@@ -986,11 +958,10 @@
     }
 
     function handleUpiPayClick() {
-      const upiId = document.getElementById('display-upi-id').textContent.trim();
       const badge = document.getElementById('payment-step-badge');
       badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-100 text-blue-800';
       badge.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i><span>UPI App Opened — Click "I Have Paid" Next</span>';
-      showToast(`Opening UPI payment for ${upiId}. Click "I Have Paid — Open Form" after paying.`);
+      showToast('Opening UPI payment. Click "I Have Paid — Open Form" after paying.');
     }
 
     function unlockRegistrationForm(notify = false) {
@@ -1703,49 +1674,66 @@
       try {
         const pptx = new window.PptxGenJS();
         pptx.layout = 'LAYOUT_16x9';
-        pptx.title = 'Registered Players Presentation';
+        pptx.title = 'Cricket Tournament Players';
 
         records.forEach((rec, idx) => {
           const slide = pptx.addSlide();
-          slide.background = { color: 'FFFFFF' };
+          // Deep stadium navy background
+          slide.background = { color: '0F172A' };
 
-          // Top red accent bar
+          // Top emerald pitch bar & gold trim
           slide.addShape(pptx.ShapeType.rect, {
-            x: 0, y: 0, w: 10, h: 0.18,
-            fill: { color: 'DC2626' }
+            x: 0, y: 0, w: 10, h: 0.22,
+            fill: { color: '15803D' }
+          });
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0.22, w: 10, h: 0.04,
+            fill: { color: 'F59E0B' }
           });
 
-          // Slide number / header tag
-          slide.addText(`PLAYER #${idx + 1}`, {
-            x: 0.6, y: 0.45, w: 3, h: 0.35,
-            fontSize: 12, bold: true, color: 'DC2626', fontFace: 'Arial'
+          // Cricket Tournament header badge
+          slide.addText(`CRICKET TOURNAMENT  •  PLAYER #${idx + 1}`, {
+            x: 0.6, y: 0.45, w: 8.8, h: 0.4,
+            fontSize: 13, bold: true, color: 'F59E0B', fontFace: 'Arial'
           });
 
-          // Player Photo frame
+          // Player Photo card border
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0.55, y: 1.0, w: 3.9, h: 3.9,
+            fill: { color: '1E293B' },
+            line: { color: '15803D', width: 2.5 }
+          });
+
           if (rec.playerPhoto) {
             slide.addImage({
               data: rec.playerPhoto,
-              x: 0.6, y: 0.95, w: 3.8, h: 3.8,
-              sizing: { type: 'cover', w: 3.8, h: 3.8 }
+              x: 0.65, y: 1.1, w: 3.7, h: 3.7,
+              sizing: { type: 'cover', w: 3.7, h: 3.7 }
             });
           }
 
           // Player Name
           slide.addText(rec.name || 'Unnamed Player', {
-            x: 4.8, y: 1.7, w: 4.7, h: 1.0,
-            fontSize: 32, bold: true, color: '111827', fontFace: 'Arial',
+            x: 4.85, y: 1.8, w: 4.6, h: 1.0,
+            fontSize: 34, bold: true, color: 'FFFFFF', fontFace: 'Arial',
             valign: 'middle'
+          });
+
+          // Gold divider line
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 4.85, y: 2.85, w: 2.2, h: 0.05,
+            fill: { color: 'F59E0B' }
           });
 
           // City Name
           slide.addText(`City: ${rec.city || 'N/A'}`, {
-            x: 4.8, y: 2.8, w: 4.7, h: 0.6,
-            fontSize: 20, bold: false, color: '4B5563', fontFace: 'Arial'
+            x: 4.85, y: 3.05, w: 4.6, h: 0.6,
+            fontSize: 22, bold: false, color: '86EFAC', fontFace: 'Arial'
           });
         });
 
-        await pptx.writeFile({ fileName: 'All_Players_Presentation.pptx' });
-        showToast(`Created PPT with ${records.length} player slide(s)!`);
+        await pptx.writeFile({ fileName: 'Cricket_Tournament_Players.pptx' });
+        showToast(`Downloaded Cricket Tournament PPT (${records.length} slides)!`);
       } catch (err) {
         console.error('PPT export error:', err);
         showToast('Failed to generate PPT file.', 'error');
