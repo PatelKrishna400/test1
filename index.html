@@ -1058,6 +1058,15 @@
     }
 
     function handleUpiPayClick() {
+      const settings = getSettings();
+      if (settings.qrImage) {
+        const link = document.createElement('a');
+        link.href = settings.qrImage;
+        link.download = settings.qrImage.startsWith('data:image/png') ? 'payment_qr.png' : 'payment_qr.jpg';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
       unlockRegistrationForm(true);
     }
 
