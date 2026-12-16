@@ -1013,6 +1013,30 @@
       return cachedRecords;
     }
 
+    function upsertRecordFast(record) {
+      const idx = cachedRecords.findIndex(r => r.id === record.id);
+      if (idx !== -1) {
+        cachedRecords[idx] = record;
+      } else {
+        cachedRecords.unshift(record);
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
+      } catch (e) {}
+
+      // Sync to Cloud Firestore in background so UI responds instantly
+      setDoc(doc(db, 'players', record.id), record)
+        .then(() => {
+          firebaseConnected = true;
+          updateFirebaseStatusBadge(true, 'Firebase Live');
+        })
+        .catch((e) => {
+          console.error('Firestore write error:', e);
+          updateFirebaseStatusBadge(false, 'Firestore Sync Error');
+          showToast('Saved locally; Firebase sync failed (check Firestore rules).', 'error');
+        });
+    }
+
     async function upsertRecordToFirebase(record) {
       // Optimistically update local state & cache
       const idx = cachedRecords.findIndex(r => r.id === record.id);
@@ -1179,7 +1203,7 @@
     // Client-Side Image Compression (HTML5 Canvas)
     // Sized cleanly to stay well within Firestore 1MB document limit
     // -----------------------------------------------------------
-    function compressImageFile(file, maxDimension = 560, quality = 0.72) {
+    function compressImageFile(file, maxDimension = 480, quality = 0.68) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
           reject(new Error('Invalid image file'));
@@ -1311,10 +1335,6 @@
         return;
       }
 
-      const submitBtn = document.getElementById('submit-btn');
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Saving to Firebase...</span>';
-
       const now = Date.now();
       const newRecord = {
         id: 'rec_' + now,
@@ -1331,13 +1351,9 @@
         })
       };
 
-      await upsertRecordToFirebase(newRecord);
-
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Submit Player Registration</span>';
-
+      upsertRecordFast(newRecord);
       resetRegistrationForm();
-      showToast('Player registration saved to Firebase!');
+      showToast('Player registration saved!');
     });
 
     function resetRegistrationForm() {
