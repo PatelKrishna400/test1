@@ -16,6 +16,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <!-- SheetJS for Excel (.xlsx) export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip for folder-wise ZIP download of all 4 images per player -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -186,8 +188,8 @@
               </div>
             </div>
 
-            <!-- Three-Column Document & Photo Uploaders -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <!-- Four-Column Document & Photo Uploaders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
               
               <!-- 1. Player Photo -->
               <div>
@@ -215,33 +217,59 @@
                 <p id="err-player" class="hidden text-xs text-red-600 font-medium mt-1">Player photo is required.</p>
               </div>
 
-              <!-- 2. Aadhar Card Photo -->
+              <!-- 2. Aadhar Card Front Photo -->
               <div>
                 <label class="block text-sm font-semibold text-gray-800 mb-1.5">
-                  Aadhar Card Photo <span class="text-red-600">*</span>
+                  Aadhar Front Photo <span class="text-red-600">*</span>
                 </label>
-                <div onclick="document.getElementById('aadhar-photo').click()"
+                <div onclick="document.getElementById('aadhar-front-photo').click()"
                   class="group relative cursor-pointer bg-white border-2 border-dashed border-gray-300 hover:border-red-500 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center min-h-[185px] transition overflow-hidden">
-                  <input type="file" id="aadhar-photo" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'preview-aadhar-photo', 'placeholder-aadhar-photo', 'aadharPhoto')">
+                  <input type="file" id="aadhar-front-photo" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'preview-aadhar-front-photo', 'placeholder-aadhar-front-photo', 'aadharFrontPhoto')">
                   
-                  <div id="placeholder-aadhar-photo" class="flex flex-col items-center">
+                  <div id="placeholder-aadhar-front-photo" class="flex flex-col items-center">
                     <div class="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-2 group-hover:scale-105 transition">
                       <i class="fa-solid fa-id-card text-base"></i>
                     </div>
-                    <span class="text-xs font-semibold text-gray-800">Upload Aadhar Card</span>
-                    <span class="text-[11px] text-gray-400 mt-0.5">Front / clear ID image</span>
+                    <span class="text-xs font-semibold text-gray-800">Upload Aadhar Front</span>
+                    <span class="text-[11px] text-gray-400 mt-0.5">Front side ID image</span>
                   </div>
 
-                  <img id="preview-aadhar-photo" src="" alt="Aadhar Card Preview"
+                  <img id="preview-aadhar-front-photo" src="" alt="Aadhar Front Preview"
                     class="hidden w-full h-36 object-cover rounded-xl border border-gray-200">
-                  <span id="badge-change-aadhar" class="hidden mt-2 text-[11px] font-semibold text-red-600 hover:underline">
-                    Change Aadhar photo
+                  <span id="badge-change-aadhar-front" class="hidden mt-2 text-[11px] font-semibold text-red-600 hover:underline">
+                    Change Aadhar front
                   </span>
                 </div>
-                <p id="err-aadhar" class="hidden text-xs text-red-600 font-medium mt-1">Aadhar card photo is required.</p>
+                <p id="err-aadhar-front" class="hidden text-xs text-red-600 font-medium mt-1">Aadhar front photo is required.</p>
               </div>
 
-              <!-- 3. UPI Verification Photo -->
+              <!-- 3. Aadhar Card Back Photo -->
+              <div>
+                <label class="block text-sm font-semibold text-gray-800 mb-1.5">
+                  Aadhar Back Photo <span class="text-red-600">*</span>
+                </label>
+                <div onclick="document.getElementById('aadhar-back-photo').click()"
+                  class="group relative cursor-pointer bg-white border-2 border-dashed border-gray-300 hover:border-red-500 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center min-h-[185px] transition overflow-hidden">
+                  <input type="file" id="aadhar-back-photo" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'preview-aadhar-back-photo', 'placeholder-aadhar-back-photo', 'aadharBackPhoto')">
+                  
+                  <div id="placeholder-aadhar-back-photo" class="flex flex-col items-center">
+                    <div class="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                      <i class="fa-regular fa-id-card text-base"></i>
+                    </div>
+                    <span class="text-xs font-semibold text-gray-800">Upload Aadhar Back</span>
+                    <span class="text-[11px] text-gray-400 mt-0.5">Back side ID image</span>
+                  </div>
+
+                  <img id="preview-aadhar-back-photo" src="" alt="Aadhar Back Preview"
+                    class="hidden w-full h-36 object-cover rounded-xl border border-gray-200">
+                  <span id="badge-change-aadhar-back" class="hidden mt-2 text-[11px] font-semibold text-red-600 hover:underline">
+                    Change Aadhar back
+                  </span>
+                </div>
+                <p id="err-aadhar-back" class="hidden text-xs text-red-600 font-medium mt-1">Aadhar back photo is required.</p>
+              </div>
+
+              <!-- 4. UPI Verification Photo -->
               <div>
                 <label class="block text-sm font-semibold text-gray-800 mb-1.5">
                   UPI Verification Photo <span class="text-red-600">*</span>
@@ -463,6 +491,13 @@
               <span>Create All Players PPT</span>
             </button>
 
+            <!-- Export All Players ZIP (Folder-wise) Button -->
+            <button type="button" id="export-zip-btn" onclick="exportAllPlayersZip()"
+              class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-zipper"></i>
+              <span>Download All Folders (ZIP)</span>
+            </button>
+
             <!-- Export All Players Excel Button -->
             <button type="button" id="export-excel-btn" onclick="exportAllPlayersExcel()"
               class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5">
@@ -497,7 +532,8 @@
                   <th class="py-3.5 px-4 w-12">#</th>
                   <th class="py-3.5 px-4">Player Info</th>
                   <th class="py-3.5 px-4">Player Photo</th>
-                  <th class="py-3.5 px-4">Aadhar Card</th>
+                  <th class="py-3.5 px-4">Aadhar Front</th>
+                  <th class="py-3.5 px-4">Aadhar Back</th>
                   <th class="py-3.5 px-4">UPI Verification</th>
                   <th class="py-3.5 px-4 text-right">Actions</th>
                 </tr>
@@ -558,7 +594,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <!-- Edit Player Photo -->
           <div class="bg-[#F8F9FA] border border-gray-200 rounded-xl p-3">
             <span class="block text-xs font-semibold text-gray-700 mb-2">Player Photo</span>
@@ -571,15 +607,27 @@
             </label>
           </div>
 
-          <!-- Edit Aadhar Card Photo -->
+          <!-- Edit Aadhar Front Photo -->
           <div class="bg-[#F8F9FA] border border-gray-200 rounded-xl p-3">
-            <span class="block text-xs font-semibold text-gray-700 mb-2">Aadhar Card Photo</span>
-            <img id="edit-preview-aadhar-photo" src="" alt="Current Aadhar Photo"
+            <span class="block text-xs font-semibold text-gray-700 mb-2">Aadhar Front</span>
+            <img id="edit-preview-aadhar-front-photo" src="" alt="Current Aadhar Front"
               class="w-full h-28 object-cover rounded-lg border border-gray-300 bg-white mb-2.5">
             <label class="cursor-pointer w-full bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 text-xs font-semibold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
               <i class="fa-solid fa-upload text-red-600"></i>
-              <span>Replace Aadhar</span>
-              <input type="file" id="edit-aadhar-photo-input" accept="image/*" class="hidden" onchange="handleEditImageChange(event, 'aadharPhoto')">
+              <span>Replace Front</span>
+              <input type="file" id="edit-aadhar-front-photo-input" accept="image/*" class="hidden" onchange="handleEditImageChange(event, 'aadharFrontPhoto')">
+            </label>
+          </div>
+
+          <!-- Edit Aadhar Back Photo -->
+          <div class="bg-[#F8F9FA] border border-gray-200 rounded-xl p-3">
+            <span class="block text-xs font-semibold text-gray-700 mb-2">Aadhar Back</span>
+            <img id="edit-preview-aadhar-back-photo" src="" alt="Current Aadhar Back"
+              class="w-full h-28 object-cover rounded-lg border border-gray-300 bg-white mb-2.5">
+            <label class="cursor-pointer w-full bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 text-xs font-semibold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-upload text-red-600"></i>
+              <span>Replace Back</span>
+              <input type="file" id="edit-aadhar-back-photo-input" accept="image/*" class="hidden" onchange="handleEditImageChange(event, 'aadharBackPhoto')">
             </label>
           </div>
 
@@ -731,12 +779,14 @@
     // Temporary state for uploaded images in create & edit forms
     let pendingFormImages = {
       playerPhoto: '',
-      aadharPhoto: '',
+      aadharFrontPhoto: '',
+      aadharBackPhoto: '',
       upiPhoto: ''
     };
     let pendingEditImages = {
       playerPhoto: '',
-      aadharPhoto: '',
+      aadharFrontPhoto: '',
+      aadharBackPhoto: '',
       upiPhoto: ''
     };
     let isFormUnlockedByUser = false;
@@ -1203,7 +1253,8 @@
           city: 'Ahmedabad',
           phone: '9876543210',
           playerPhoto: createDemoCanvasDataURL('player'),
-          aadharPhoto: createDemoCanvasDataURL('aadhar'),
+          aadharFrontPhoto: createDemoCanvasDataURL('aadhar'),
+          aadharBackPhoto: createDemoCanvasDataURL('aadhar'),
           upiPhoto: createDemoCanvasDataURL('upi'),
           submittedAt: new Date().toLocaleString('en-IN', {
             day: '2-digit', month: 'short', year: 'numeric',
@@ -1227,7 +1278,8 @@
         city: cities[idx],
         phone: phones[idx],
         playerPhoto: createDemoCanvasDataURL('player'),
-        aadharPhoto: createDemoCanvasDataURL('aadhar'),
+        aadharFrontPhoto: createDemoCanvasDataURL('aadhar'),
+        aadharBackPhoto: createDemoCanvasDataURL('aadhar'),
         upiPhoto: createDemoCanvasDataURL('upi'),
         submittedAt: new Date().toLocaleString('en-IN', {
           day: '2-digit', month: 'short', year: 'numeric',
@@ -1304,12 +1356,14 @@
 
       const badgeMap = {
         playerPhoto: 'badge-change-player',
-        aadharPhoto: 'badge-change-aadhar',
+        aadharFrontPhoto: 'badge-change-aadhar-front',
+        aadharBackPhoto: 'badge-change-aadhar-back',
         upiPhoto: 'badge-change-upi'
       };
       const errMap = {
         playerPhoto: 'err-player',
-        aadharPhoto: 'err-aadhar',
+        aadharFrontPhoto: 'err-aadhar-front',
+        aadharBackPhoto: 'err-aadhar-back',
         upiPhoto: 'err-upi'
       };
 
@@ -1373,11 +1427,18 @@
         document.getElementById('err-player').classList.add('hidden');
       }
 
-      if (!pendingFormImages.aadharPhoto) {
-        document.getElementById('err-aadhar').classList.remove('hidden');
+      if (!pendingFormImages.aadharFrontPhoto) {
+        document.getElementById('err-aadhar-front').classList.remove('hidden');
         valid = false;
       } else {
-        document.getElementById('err-aadhar').classList.add('hidden');
+        document.getElementById('err-aadhar-front').classList.add('hidden');
+      }
+
+      if (!pendingFormImages.aadharBackPhoto) {
+        document.getElementById('err-aadhar-back').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('err-aadhar-back').classList.add('hidden');
       }
 
       if (!pendingFormImages.upiPhoto) {
@@ -1388,7 +1449,7 @@
       }
 
       if (!valid) {
-        showToast('Please fill all fields and upload all 3 required photos.', 'error');
+        showToast('Please fill all fields and upload all 4 required photos.', 'error');
         return;
       }
 
@@ -1400,7 +1461,8 @@
         city: cityVal,
         phone: phoneVal,
         playerPhoto: pendingFormImages.playerPhoto,
-        aadharPhoto: pendingFormImages.aadharPhoto,
+        aadharFrontPhoto: pendingFormImages.aadharFrontPhoto,
+        aadharBackPhoto: pendingFormImages.aadharBackPhoto,
         upiPhoto: pendingFormImages.upiPhoto,
         submittedAt: new Date().toLocaleString('en-IN', {
           day: '2-digit', month: 'short', year: 'numeric',
@@ -1415,18 +1477,20 @@
 
     function resetRegistrationForm() {
       document.getElementById('registration-form').reset();
-      pendingFormImages = { playerPhoto: '', aadharPhoto: '', upiPhoto: '' };
+      pendingFormImages = { playerPhoto: '', aadharFrontPhoto: '', aadharBackPhoto: '', upiPhoto: '' };
 
       [
-        'preview-player-photo', 'preview-aadhar-photo', 'preview-upi-photo',
-        'badge-change-player', 'badge-change-aadhar', 'badge-change-upi',
-        'err-name', 'err-city', 'err-phone', 'err-player', 'err-aadhar', 'err-upi'
+        'preview-player-photo', 'preview-aadhar-front-photo', 'preview-aadhar-back-photo', 'preview-upi-photo',
+        'badge-change-player', 'badge-change-aadhar-front', 'badge-change-aadhar-back', 'badge-change-upi',
+        'err-name', 'err-city', 'err-phone', 'err-player', 'err-aadhar-front', 'err-aadhar-back', 'err-upi'
       ].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
       });
 
       document.getElementById('placeholder-player-photo').classList.remove('hidden');
-      document.getElementById('placeholder-aadhar-photo').classList.remove('hidden');
+      document.getElementById('placeholder-aadhar-front-photo').classList.remove('hidden');
+      document.getElementById('placeholder-aadhar-back-photo').classList.remove('hidden');
       document.getElementById('placeholder-upi-photo').classList.remove('hidden');
     }
 
@@ -1574,14 +1638,27 @@
           </td>
           <td class="py-4 px-4 align-top">
             <div class="flex flex-col items-start gap-2">
-              <img src="${rec.aadharPhoto}" alt="${escapeHTML(rec.name)} Aadhar"
-                onclick="openLightbox('${rec.id}', 'aadharPhoto')"
+              <img src="${rec.aadharFrontPhoto || rec.aadharPhoto || ''}" alt="${escapeHTML(rec.name)} Aadhar Front"
+                onclick="openLightbox('${rec.id}', 'aadharFrontPhoto')"
                 class="w-16 h-16 rounded-xl object-cover border border-gray-200 cursor-pointer hover:opacity-90 transition shadow-2xs"
                 title="Click to enlarge">
-              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharPhoto')"
+              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharFrontPhoto')"
                 class="bg-white hover:bg-red-50 text-gray-800 hover:text-red-700 border border-gray-300 hover:border-red-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
                 <i class="fa-solid fa-download text-red-600"></i>
-                <span>Aadhar</span>
+                <span>Front</span>
+              </button>
+            </div>
+          </td>
+          <td class="py-4 px-4 align-top">
+            <div class="flex flex-col items-start gap-2">
+              <img src="${rec.aadharBackPhoto || rec.aadharPhoto || ''}" alt="${escapeHTML(rec.name)} Aadhar Back"
+                onclick="openLightbox('${rec.id}', 'aadharBackPhoto')"
+                class="w-16 h-16 rounded-xl object-cover border border-gray-200 cursor-pointer hover:opacity-90 transition shadow-2xs"
+                title="Click to enlarge">
+              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharBackPhoto')"
+                class="bg-white hover:bg-red-50 text-gray-800 hover:text-red-700 border border-gray-300 hover:border-red-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-download text-red-600"></i>
+                <span>Back</span>
               </button>
             </div>
           </td>
@@ -1603,7 +1680,7 @@
               <button type="button" onclick="downloadAllRecordImages('${rec.id}')"
                 class="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
                 <i class="fa-solid fa-file-arrow-down"></i>
-                <span>Download All 3</span>
+                <span>Download All 4</span>
               </button>
               <div class="inline-flex items-center gap-1.5">
                 <button type="button" onclick="openEditModal('${rec.id}')"
@@ -1638,11 +1715,11 @@
             <button type="button" onclick="downloadAllRecordImages('${rec.id}')"
               class="shrink-0 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1">
               <i class="fa-solid fa-file-arrow-down"></i>
-              <span>All 3</span>
+              <span>All 4</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
             <div class="bg-white border border-gray-200 rounded-xl p-2 flex flex-col items-center">
               <span class="text-[10px] font-semibold text-gray-500 mb-1">Player Photo</span>
               <img src="${rec.playerPhoto}" alt="Player Photo"
@@ -1656,14 +1733,26 @@
             </div>
 
             <div class="bg-white border border-gray-200 rounded-xl p-2 flex flex-col items-center">
-              <span class="text-[10px] font-semibold text-gray-500 mb-1">Aadhar Card</span>
-              <img src="${rec.aadharPhoto}" alt="Aadhar Card"
-                onclick="openLightbox('${rec.id}', 'aadharPhoto')"
+              <span class="text-[10px] font-semibold text-gray-500 mb-1">Aadhar Front</span>
+              <img src="${rec.aadharFrontPhoto || rec.aadharPhoto || ''}" alt="Aadhar Front"
+                onclick="openLightbox('${rec.id}', 'aadharFrontPhoto')"
                 class="w-full h-24 object-cover rounded-lg border border-gray-200 mb-2 cursor-pointer">
-              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharPhoto')"
+              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharFrontPhoto')"
                 class="w-full bg-gray-50 hover:bg-red-50 text-gray-800 hover:text-red-700 border border-gray-300 text-[11px] font-semibold py-1 rounded-lg flex items-center justify-center gap-1 transition">
                 <i class="fa-solid fa-download text-red-600"></i>
-                <span>Aadhar</span>
+                <span>Front</span>
+              </button>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-xl p-2 flex flex-col items-center">
+              <span class="text-[10px] font-semibold text-gray-500 mb-1">Aadhar Back</span>
+              <img src="${rec.aadharBackPhoto || rec.aadharPhoto || ''}" alt="Aadhar Back"
+                onclick="openLightbox('${rec.id}', 'aadharBackPhoto')"
+                class="w-full h-24 object-cover rounded-lg border border-gray-200 mb-2 cursor-pointer">
+              <button type="button" onclick="downloadRecordImage('${rec.id}', 'aadharBackPhoto')"
+                class="w-full bg-gray-50 hover:bg-red-50 text-gray-800 hover:text-red-700 border border-gray-300 text-[11px] font-semibold py-1 rounded-lg flex items-center justify-center gap-1 transition">
+                <i class="fa-solid fa-download text-red-600"></i>
+                <span>Back</span>
               </button>
             </div>
 
@@ -1701,18 +1790,21 @@
     // -----------------------------------------------------------
     function downloadRecordImage(recordId, fieldKey, silent = false) {
       const rec = getRecords().find(r => r.id === recordId);
-      if (!rec || !rec[fieldKey]) return;
+      if (!rec) return;
+      const imgData = rec[fieldKey] || ((fieldKey === 'aadharFrontPhoto' || fieldKey === 'aadharBackPhoto') ? rec.aadharPhoto : '');
+      if (!imgData) return;
 
       const safeName = rec.name.replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_') || 'player';
       const suffixMap = {
         playerPhoto: 'player_photo',
-        aadharPhoto: 'aadhar_card',
+        aadharFrontPhoto: 'aadhar_front',
+        aadharBackPhoto: 'aadhar_back',
         upiPhoto: 'upi_verification'
       };
       const filename = `${safeName}_${suffixMap[fieldKey] || 'document'}.png`;
 
       const link = document.createElement('a');
-      link.href = rec[fieldKey];
+      link.href = imgData;
       link.download = filename;
       document.body.appendChild(link);
       link.click();
@@ -1724,11 +1816,11 @@
     }
 
     function downloadAllRecordImages(recordId) {
-      const fields = ['playerPhoto', 'aadharPhoto', 'upiPhoto'];
+      const fields = ['playerPhoto', 'aadharFrontPhoto', 'aadharBackPhoto', 'upiPhoto'];
       fields.forEach((field, idx) => {
         setTimeout(() => downloadRecordImage(recordId, field, true), idx * 250);
       });
-      showToast('Downloading Player, Aadhar & UPI photos...');
+      showToast('Downloading Player, Aadhar Front, Aadhar Back & UPI photos...');
     }
 
     async function exportAllPlayersPpt() {
@@ -1840,8 +1932,9 @@
           'City': rec.city || '',
           'Number': rec.phone || '',
           'Photo 1 (Player Photo)': (rec.playerPhoto || '').slice(0, 32700),
-          'Photo 2 (Aadhar Card)': (rec.aadharPhoto || '').slice(0, 32700),
-          'Photo 3 (UPI Verification)': (rec.upiPhoto || '').slice(0, 32700),
+          'Photo 2 (Aadhar Front)': (rec.aadharFrontPhoto || rec.aadharPhoto || '').slice(0, 32700),
+          'Photo 3 (Aadhar Back)': (rec.aadharBackPhoto || rec.aadharPhoto || '').slice(0, 32700),
+          'Photo 4 (UPI Verification)': (rec.upiPhoto || '').slice(0, 32700),
           'Submitted At': rec.submittedAt || ''
         }));
 
@@ -1851,6 +1944,7 @@
           { wch: 24 },
           { wch: 18 },
           { wch: 16 },
+          { wch: 30 },
           { wch: 30 },
           { wch: 30 },
           { wch: 30 },
@@ -1867,6 +1961,62 @@
       }
     }
 
+    async function exportAllPlayersZip() {
+      const records = getRecords();
+      if (!records || records.length === 0) {
+        showToast('No player records available to download.', 'error');
+        return;
+      }
+      if (typeof window.JSZip === 'undefined') {
+        showToast('ZIP generator is still loading. Please try again.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('export-zip-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Creating ZIP...</span>';
+      }
+
+      try {
+        const zip = new window.JSZip();
+        const addDataUrlFile = (folder, filename, dataUrl) => {
+          if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.includes(',')) return;
+          const base64 = dataUrl.split(',')[1];
+          const isPng = dataUrl.startsWith('data:image/png');
+          folder.file(`${filename}.${isPng ? 'png' : 'jpg'}`, base64, { base64: true });
+        };
+
+        records.forEach((rec, idx) => {
+          const safeName = (rec.name || 'Player').replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Player';
+          const folder = zip.folder(`${idx + 1}_${safeName}`);
+          addDataUrlFile(folder, '1_player_photo', rec.playerPhoto);
+          addDataUrlFile(folder, '2_aadhar_front', rec.aadharFrontPhoto || rec.aadharPhoto);
+          addDataUrlFile(folder, '3_aadhar_back', rec.aadharBackPhoto || rec.aadharPhoto);
+          addDataUrlFile(folder, '4_upi_verification', rec.upiPhoto);
+        });
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Cricket_Tournament_Players_Folders.zip';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ZIP with ${records.length} player folder(s)!`);
+      } catch (err) {
+        console.error('ZIP export error:', err);
+        showToast('Failed to generate ZIP file.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-file-zipper"></i><span>Download All Folders (ZIP)</span>';
+        }
+      }
+    }
+
     // -----------------------------------------------------------
     // Lightbox Preview Modal
     // -----------------------------------------------------------
@@ -1876,11 +2026,13 @@
 
       const labelMap = {
         playerPhoto: 'Player Photo',
-        aadharPhoto: 'Aadhar Card Photo',
+        aadharFrontPhoto: 'Aadhar Front Photo',
+        aadharBackPhoto: 'Aadhar Back Photo',
         upiPhoto: 'UPI Verification Screenshot'
       };
+      const imgData = rec[fieldKey] || ((fieldKey === 'aadharFrontPhoto' || fieldKey === 'aadharBackPhoto') ? rec.aadharPhoto : '');
       document.getElementById('lightbox-title').textContent = `${rec.name} — ${labelMap[fieldKey] || 'Document'}`;
-      document.getElementById('lightbox-img').src = rec[fieldKey];
+      document.getElementById('lightbox-img').src = imgData;
       document.getElementById('lightbox-download-btn').onclick = () => downloadRecordImage(recordId, fieldKey);
       document.getElementById('lightbox-modal').classList.remove('hidden');
     }
@@ -1901,15 +2053,18 @@
       document.getElementById('edit-city').value = rec.city || '';
       document.getElementById('edit-phone').value = rec.phone || '';
       document.getElementById('edit-preview-player-photo').src = rec.playerPhoto;
-      document.getElementById('edit-preview-aadhar-photo').src = rec.aadharPhoto;
+      document.getElementById('edit-preview-aadhar-front-photo').src = rec.aadharFrontPhoto || rec.aadharPhoto || '';
+      document.getElementById('edit-preview-aadhar-back-photo').src = rec.aadharBackPhoto || rec.aadharPhoto || '';
       document.getElementById('edit-preview-upi-photo').src = rec.upiPhoto;
 
       document.getElementById('edit-player-photo-input').value = '';
-      document.getElementById('edit-aadhar-photo-input').value = '';
+      document.getElementById('edit-aadhar-front-photo-input').value = '';
+      document.getElementById('edit-aadhar-back-photo-input').value = '';
       document.getElementById('edit-upi-photo-input').value = '';
       pendingEditImages = {
         playerPhoto: rec.playerPhoto,
-        aadharPhoto: rec.aadharPhoto,
+        aadharFrontPhoto: rec.aadharFrontPhoto || rec.aadharPhoto || '',
+        aadharBackPhoto: rec.aadharBackPhoto || rec.aadharPhoto || '',
         upiPhoto: rec.upiPhoto
       };
 
@@ -1926,7 +2081,8 @@
 
       const previewMap = {
         playerPhoto: 'edit-preview-player-photo',
-        aadharPhoto: 'edit-preview-aadhar-photo',
+        aadharFrontPhoto: 'edit-preview-aadhar-front-photo',
+        aadharBackPhoto: 'edit-preview-aadhar-back-photo',
         upiPhoto: 'edit-preview-upi-photo'
       };
 
@@ -1959,7 +2115,8 @@
           city: updatedCity,
           phone: updatedPhone,
           playerPhoto: pendingEditImages.playerPhoto,
-          aadharPhoto: pendingEditImages.aadharPhoto,
+          aadharFrontPhoto: pendingEditImages.aadharFrontPhoto,
+          aadharBackPhoto: pendingEditImages.aadharBackPhoto,
           upiPhoto: pendingEditImages.upiPhoto
         };
         await upsertRecordToFirebase(updatedRecord);
@@ -2039,6 +2196,7 @@
     window.downloadAllRecordImages = downloadAllRecordImages;
     window.exportAllPlayersPpt = exportAllPlayersPpt;
     window.exportAllPlayersExcel = exportAllPlayersExcel;
+    window.exportAllPlayersZip = exportAllPlayersZip;
     window.openEditModal = openEditModal;
     window.closeEditModal = closeEditModal;
     window.handleEditImageChange = handleEditImageChange;
