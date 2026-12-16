@@ -1355,6 +1355,26 @@
       return sessionStorage.getItem(AUTH_KEY) === 'true';
     }
 
+    async function fetchAllPlayersFromFirebase() {
+      try {
+        const playersQuery = query(collection(db, 'players'), orderBy('createdAt', 'desc'));
+        const snap = await getDocs(playersQuery);
+        const list = [];
+        snap.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        cachedRecords = list;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
+        } catch (e) {}
+        firebaseConnected = true;
+        updateFirebaseStatusBadge(true, 'Firebase Live');
+        renderAdminRecords();
+      } catch (err) {
+        console.warn('Firestore fetch warning:', err.message);
+      }
+    }
+
     function updateAdminAuthUI() {
       const loginBox = document.getElementById('admin-login-box');
       const dashboard = document.getElementById('admin-dashboard');
@@ -1363,6 +1383,7 @@
         loginBox.classList.add('hidden');
         dashboard.classList.remove('hidden');
         renderAdminRecords();
+        fetchAllPlayersFromFirebase();
       } else {
         loginBox.classList.remove('hidden');
         dashboard.classList.add('hidden');
