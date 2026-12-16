@@ -1782,9 +1782,12 @@
       try {
         const rows = records.map((rec, idx) => ({
           '#': idx + 1,
-          'Full Name': rec.name || '',
-          'City Name': rec.city || '',
-          'Phone Number': rec.phone || '',
+          'Name': rec.name || '',
+          'City': rec.city || '',
+          'Number': rec.phone || '',
+          'Photo 1 (Player Photo)': (rec.playerPhoto || '').slice(0, 32700),
+          'Photo 2 (Aadhar Card)': (rec.aadharPhoto || '').slice(0, 32700),
+          'Photo 3 (UPI Verification)': (rec.upiPhoto || '').slice(0, 32700),
           'Submitted At': rec.submittedAt || ''
         }));
 
@@ -1794,6 +1797,9 @@
           { wch: 24 },
           { wch: 18 },
           { wch: 16 },
+          { wch: 30 },
+          { wch: 30 },
+          { wch: 30 },
           { wch: 22 }
         ];
 
