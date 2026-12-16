@@ -46,10 +46,11 @@
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Brand Logo -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center text-white font-bold shadow-sm">
-          <i class="fa-solid fa-layer-group text-sm"></i>
+      <!-- Brand Logo (Click to open Admin Login) -->
+      <button type="button" onclick="switchView('admin')" title="Open Admin Panel"
+        class="flex items-center gap-2.5 text-left cursor-pointer group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-red-600 group-hover:bg-red-700 flex items-center justify-center text-white font-bold shadow-sm transition">
+          <i class="fa-solid fa-baseball-bat-ball text-sm"></i>
         </div>
         <div>
           <span class="font-bold text-base sm:text-lg tracking-tight text-gray-900 block leading-none">VerifyPay</span>
@@ -58,21 +59,7 @@
             <span>Firebase Cloud Sync</span>
           </span>
         </div>
-      </div>
-
-      <!-- View Switcher Tabs -->
-      <nav class="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200/80" role="tablist">
-        <button id="tab-form" onclick="switchView('form')"
-          class="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-gray-900 shadow-sm flex items-center gap-2">
-          <i class="fa-solid fa-file-pen text-red-600"></i>
-          <span>Registration Form</span>
-        </button>
-        <button id="tab-admin" onclick="switchView('admin')"
-          class="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-gray-600 hover:text-gray-900 flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved"></i>
-          <span>Admin Panel</span>
-        </button>
-      </nav>
+      </button>
     </div>
   </header>
 
@@ -164,7 +151,7 @@
                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400 pointer-events-none">
                   <i class="fa-regular fa-user"></i>
                 </span>
-                <input type="text" id="user-name" required placeholder="e.g., Krishnam Patel"
+                <input type="text" id="user-name" required placeholder="e.g., Allia Jone"
                   class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600 transition">
               </div>
               <p id="err-name" class="hidden text-xs text-red-600 font-medium mt-1">Please enter full name.</p>
@@ -1168,23 +1155,13 @@
     function switchView(viewName) {
       const formSec = document.getElementById('view-form');
       const adminSec = document.getElementById('view-admin');
-      const tabForm = document.getElementById('tab-form');
-      const tabAdmin = document.getElementById('tab-admin');
 
       if (viewName === 'form') {
         formSec.classList.remove('hidden');
         adminSec.classList.add('hidden');
-        tabForm.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-gray-900 shadow-sm flex items-center gap-2';
-        tabForm.querySelector('i').classList.add('text-red-600');
-        tabAdmin.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-gray-600 hover:text-gray-900 flex items-center gap-2';
-        tabAdmin.querySelector('i').classList.remove('text-red-600');
       } else {
         formSec.classList.add('hidden');
         adminSec.classList.remove('hidden');
-        tabAdmin.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-gray-900 shadow-sm flex items-center gap-2';
-        tabAdmin.querySelector('i').classList.add('text-red-600');
-        tabForm.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-gray-600 hover:text-gray-900 flex items-center gap-2';
-        tabForm.querySelector('i').classList.remove('text-red-600');
         updateAdminAuthUI();
       }
     }
