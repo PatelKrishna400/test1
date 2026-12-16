@@ -678,16 +678,13 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
     import {
-      getFirestore,
-      collection,
-      doc,
-      getDocs,
-      setDoc,
-      deleteDoc,
-      onSnapshot,
-      query,
-      orderBy
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+      getDatabase,
+      ref,
+      set,
+      get,
+      remove,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
     // Your web app's Firebase configuration
     const firebaseConfig = {
@@ -709,7 +706,7 @@
     } catch (e) {
       console.warn("Analytics skipped in current environment:", e);
     }
-    const db = getFirestore(app);
+    const rtdb = getDatabase(app);
 
     // Storage Keys & Admin Credentials
     const STORAGE_KEY = 'verifypay_players_v2';
@@ -775,35 +772,35 @@
           badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>${labelText || 'Firebase Live'}</span>`;
         }
         if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-        if (detail) detail.textContent = '(Connected — Cloud Firestore Real-Time Sync Active)';
+        if (detail) detail.textContent = '(Connected — Realtime Database Live Sync Active)';
       } else {
         if (badge) {
           badge.className = 'text-[11px] text-amber-600 font-medium flex items-center gap-1 mt-0.5';
           badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>${labelText || 'Local Mode'}</span>`;
         }
         if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
-        if (detail) detail.textContent = '(Offline / Local Fallback — Check Firestore Rules if needed)';
+        if (detail) detail.textContent = '(Offline / Local Fallback — Check Realtime Database Rules if needed)';
       }
     }
 
     async function testAndSyncFirebase() {
       const lastSyncEl = document.getElementById('fb-last-sync');
-      if (lastSyncEl) lastSyncEl.textContent = 'Syncing with Firebase...';
+      if (lastSyncEl) lastSyncEl.textContent = 'Syncing with Realtime Database...';
       try {
-        // 1. Write heartbeat & current settings to Firestore
-        await setDoc(doc(db, 'portal_config', 'settings'), {
+        // 1. Write heartbeat & current settings to Realtime Database
+        await set(ref(rtdb, 'portal_config/settings'), {
           ...getSettings(),
           lastVerifiedAt: new Date().toISOString()
         });
 
-        // 2. Push any locally cached records that are not yet in Firestore
-        const snap = await getDocs(collection(db, 'players'));
-        const cloudIds = new Set();
-        snap.forEach((d) => cloudIds.add(d.id));
+        // 2. Push any locally cached records that are not yet in Realtime Database
+        const snap = await get(ref(rtdb, 'players'));
+        const existingData = snap.exists() ? snap.val() : {};
+        const cloudIds = new Set(Object.keys(existingData));
 
         for (const rec of cachedRecords) {
           if (!cloudIds.has(rec.id)) {
-            await setDoc(doc(db, 'players', rec.id), rec);
+            await set(ref(rtdb, 'players/' + rec.id), rec);
           }
         }
 
@@ -811,44 +808,41 @@
         updateFirebaseStatusBadge(true, 'Firebase Live');
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (lastSyncEl) lastSyncEl.textContent = `Last synced: ${timeStr}`;
-        showToast('Firebase Firestore connected & all data synced!');
+        showToast('Firebase Realtime Database connected & synced!');
       } catch (err) {
         console.error('Firebase sync error:', err);
-        updateFirebaseStatusBadge(false, 'Firestore Permission/Network Error');
+        updateFirebaseStatusBadge(false, 'RTDB Permission/Network Error');
         if (lastSyncEl) lastSyncEl.textContent = `Error: ${err.code || err.message}`;
-        showToast('Firebase connection failed. Ensure Firestore is enabled in Test Mode.', 'error');
+        showToast('Firebase RTDB connection failed. Check Realtime Database rules.', 'error');
       }
     }
 
     function setupFirebaseListeners() {
       try {
         // Real-time listener for UPI & Form Lock Settings
-        const settingsDocRef = doc(db, 'portal_config', 'settings');
-        onSnapshot(settingsDocRef, (snapshot) => {
+        const settingsRef = ref(rtdb, 'portal_config/settings');
+        onValue(settingsRef, (snapshot) => {
           firebaseConnected = true;
           updateFirebaseStatusBadge(true, 'Firebase Live');
           if (snapshot.exists()) {
-            cachedSettings = { ...DEFAULT_SETTINGS, ...snapshot.data() };
+            cachedSettings = { ...DEFAULT_SETTINGS, ...snapshot.val() };
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(cachedSettings));
             applyPaymentAndLockSettings();
           } else {
-            // Seed default settings to Firestore if not yet created
-            setDoc(settingsDocRef, cachedSettings).catch(() => {});
+            set(settingsRef, cachedSettings).catch(() => {});
           }
         }, (err) => {
-          console.warn('Firestore settings listener warning:', err.message);
+          console.warn('RTDB settings listener warning:', err.message);
           updateFirebaseStatusBadge(false, 'Local Cache');
         });
 
         // Real-time listener for Player Registrations
-        const playersQuery = query(collection(db, 'players'), orderBy('createdAt', 'desc'));
-        onSnapshot(playersQuery, (snapshot) => {
+        const playersRef = ref(rtdb, 'players');
+        onValue(playersRef, (snapshot) => {
           firebaseConnected = true;
           updateFirebaseStatusBadge(true, 'Firebase Live');
-          const list = [];
-          snapshot.forEach((docSnap) => {
-            list.push({ id: docSnap.id, ...docSnap.data() });
-          });
+          const raw = snapshot.exists() ? snapshot.val() : {};
+          const list = Object.values(raw).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
           cachedRecords = list;
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
@@ -857,7 +851,7 @@
             renderAdminRecords();
           }
         }, (err) => {
-          console.warn('Firestore players listener warning:', err.message);
+          console.warn('RTDB players listener warning:', err.message);
           updateFirebaseStatusBadge(false, 'Local Cache');
           seedInitialDemoIfEmpty();
         });
@@ -876,9 +870,9 @@
       cachedSettings = { ...DEFAULT_SETTINGS, ...settings };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(cachedSettings));
       try {
-        await setDoc(doc(db, 'portal_config', 'settings'), cachedSettings);
+        await set(ref(rtdb, 'portal_config/settings'), cachedSettings);
       } catch (e) {
-        console.warn('Saved settings locally; Firestore write failed:', e.message);
+        console.warn('Saved settings locally; RTDB write failed:', e.message);
       }
     }
 
@@ -1087,16 +1081,16 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
       } catch (e) {}
 
-      // Sync to Cloud Firestore in background so UI responds instantly
-      setDoc(doc(db, 'players', record.id), record)
+      // Sync to Realtime Database in background so UI responds instantly
+      set(ref(rtdb, 'players/' + record.id), record)
         .then(() => {
           firebaseConnected = true;
           updateFirebaseStatusBadge(true, 'Firebase Live');
         })
         .catch((e) => {
-          console.error('Firestore write error:', e);
-          updateFirebaseStatusBadge(false, 'Firestore Sync Error');
-          showToast('Saved locally; Firebase sync failed (check Firestore rules).', 'error');
+          console.error('RTDB write error:', e);
+          updateFirebaseStatusBadge(false, 'RTDB Sync Error');
+          showToast('Saved locally; Realtime Database sync failed.', 'error');
         });
     }
 
@@ -1112,12 +1106,12 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
       } catch (e) {}
 
-      // Sync to Cloud Firestore
+      // Sync to Realtime Database
       try {
-        await setDoc(doc(db, 'players', record.id), record);
+        await set(ref(rtdb, 'players/' + record.id), record);
       } catch (e) {
-        console.error('Firestore write error:', e);
-        showToast('Saved locally (check Firestore security rules for cloud sync).', 'error');
+        console.error('RTDB write error:', e);
+        showToast('Saved locally (check Realtime Database rules for cloud sync).', 'error');
       }
     }
 
@@ -1128,9 +1122,9 @@
       } catch (e) {}
 
       try {
-        await deleteDoc(doc(db, 'players', recordId));
+        await remove(ref(rtdb, 'players/' + recordId));
       } catch (e) {
-        console.error('Firestore delete error:', e);
+        console.error('RTDB delete error:', e);
       }
     }
 
@@ -1445,12 +1439,9 @@
 
     async function fetchAllPlayersFromFirebase() {
       try {
-        const playersQuery = query(collection(db, 'players'), orderBy('createdAt', 'desc'));
-        const snap = await getDocs(playersQuery);
-        const list = [];
-        snap.forEach((docSnap) => {
-          list.push({ id: docSnap.id, ...docSnap.data() });
-        });
+        const snap = await get(ref(rtdb, 'players'));
+        const raw = snap.exists() ? snap.val() : {};
+        const list = Object.values(raw).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         cachedRecords = list;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedRecords));
@@ -1459,7 +1450,7 @@
         updateFirebaseStatusBadge(true, 'Firebase Live');
         renderAdminRecords();
       } catch (err) {
-        console.warn('Firestore fetch warning:', err.message);
+        console.warn('RTDB fetch warning:', err.message);
       }
     }
 
