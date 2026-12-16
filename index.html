@@ -575,6 +575,24 @@
       <form id="edit-record-form" class="space-y-4 mt-4">
         <input type="hidden" id="edit-record-id">
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="edit-player-number" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">Custom Player Number</label>
+            <input type="text" id="edit-player-number" placeholder="e.g., 1, 2, 10"
+              class="w-full px-3.5 py-2 bg-[#F8F9FA] border border-gray-300 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600">
+          </div>
+          <div>
+            <label for="edit-grade" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">Grade (Default: D)</label>
+            <select id="edit-grade"
+              class="w-full px-3.5 py-2 bg-[#F8F9FA] border border-gray-300 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600">
+              <option value="A">Grade A</option>
+              <option value="B">Grade B</option>
+              <option value="C">Grade C</option>
+              <option value="D">Grade D</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label for="edit-name" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">Full Name *</label>
           <input type="text" id="edit-name" required
@@ -1457,6 +1475,8 @@
       const newRecord = {
         id: 'rec_' + now,
         createdAt: now,
+        playerNumber: '',
+        grade: 'D',
         name: nameVal,
         city: cityVal,
         phone: phoneVal,
@@ -1610,6 +1630,12 @@
         <tr class="hover:bg-gray-50/80 transition">
           <td class="py-4 px-4 font-semibold text-gray-500 align-top">${idx + 1}</td>
           <td class="py-4 px-4 align-top max-w-[210px]">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">
+                Grade ${escapeHTML(rec.grade || 'D')}
+              </span>
+              ${rec.playerNumber ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-gray-200 text-gray-800">#${escapeHTML(rec.playerNumber)}</span>` : ''}
+            </div>
             <div class="font-bold text-gray-900 text-sm">${escapeHTML(rec.name)}</div>
             <div class="text-xs text-gray-700 mt-1 flex items-center gap-1.5">
               <i class="fa-solid fa-city text-gray-400 text-[11px]"></i>
@@ -1704,7 +1730,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-gray-200 text-gray-700 px-2 py-0.5 rounded-md mb-1">
-                #${idx + 1} • ${escapeHTML(rec.submittedAt || '')}
+                #${idx + 1} • Grade ${escapeHTML(rec.grade || 'D')}${rec.playerNumber ? ` • No. ${escapeHTML(rec.playerNumber)}` : ''} • ${escapeHTML(rec.submittedAt || '')}
               </span>
               <h3 class="text-base font-bold text-gray-900">${escapeHTML(rec.name)}</h3>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 mt-1">
@@ -1823,8 +1849,23 @@
       showToast('Downloading Player, Aadhar Front, Aadhar Back & UPI photos...');
     }
 
+    function sortByGradeAndNumber(records) {
+      return [...records].sort((a, b) => {
+        const gA = (a.grade || 'D').toUpperCase();
+        const gB = (b.grade || 'D').toUpperCase();
+        if (gA !== gB) return gA.localeCompare(gB);
+
+        const nA = (a.playerNumber || '').trim();
+        const nB = (b.playerNumber || '').trim();
+        if (!nA && !nB) return (a.createdAt || 0) - (b.createdAt || 0);
+        if (!nA) return 1;
+        if (!nB) return -1;
+        return nA.localeCompare(nB, undefined, { numeric: true, sensitivity: 'base' });
+      });
+    }
+
     async function exportAllPlayersPpt() {
-      const records = getRecords();
+      const records = sortByGradeAndNumber(getRecords());
       if (!records || records.length === 0) {
         showToast('No player records available to create PPT.', 'error');
         return;
@@ -1861,7 +1902,8 @@
           });
 
           // Cricket Tournament header badge
-          slide.addText(`CRICKET TOURNAMENT  •  PLAYER #${idx + 1}`, {
+          const numText = rec.playerNumber ? `  •  NO. ${rec.playerNumber}` : '';
+          slide.addText(`CRICKET TOURNAMENT  •  GRADE ${rec.grade || 'D'}${numText}`, {
             x: 0.6, y: 0.45, w: 8.8, h: 0.4,
             fontSize: 13, bold: true, color: 'F59E0B', fontFace: 'Arial'
           });
@@ -1915,7 +1957,7 @@
     }
 
     function exportAllPlayersExcel() {
-      const records = getRecords();
+      const records = sortByGradeAndNumber(getRecords());
       if (!records || records.length === 0) {
         showToast('No player records available to export to Excel.', 'error');
         return;
@@ -1928,6 +1970,8 @@
       try {
         const rows = records.map((rec, idx) => ({
           '#': idx + 1,
+          'Grade': rec.grade || 'D',
+          'Player No': rec.playerNumber || '',
           'Name': rec.name || '',
           'City': rec.city || '',
           'Number': rec.phone || '',
@@ -1962,7 +2006,7 @@
     }
 
     async function exportAllPlayersZip() {
-      const records = getRecords();
+      const records = sortByGradeAndNumber(getRecords());
       if (!records || records.length === 0) {
         showToast('No player records available to download.', 'error');
         return;
@@ -1988,8 +2032,10 @@
         };
 
         records.forEach((rec, idx) => {
+          const grade = (rec.grade || 'D').toUpperCase();
+          const numPrefix = rec.playerNumber ? `${rec.playerNumber.replace(/[^a-z0-9]/gi, '_')}_` : `${idx + 1}_`;
           const safeName = (rec.name || 'Player').replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Player';
-          const folder = zip.folder(`${idx + 1}_${safeName}`);
+          const folder = zip.folder(`Grade_${grade}/${numPrefix}${safeName}`);
           addDataUrlFile(folder, '1_player_photo', rec.playerPhoto);
           addDataUrlFile(folder, '2_aadhar_front', rec.aadharFrontPhoto || rec.aadharPhoto);
           addDataUrlFile(folder, '3_aadhar_back', rec.aadharBackPhoto || rec.aadharPhoto);
@@ -2049,6 +2095,8 @@
       if (!rec) return;
 
       document.getElementById('edit-record-id').value = rec.id;
+      document.getElementById('edit-player-number').value = rec.playerNumber || '';
+      document.getElementById('edit-grade').value = rec.grade || 'D';
       document.getElementById('edit-name').value = rec.name;
       document.getElementById('edit-city').value = rec.city || '';
       document.getElementById('edit-phone').value = rec.phone || '';
@@ -2098,6 +2146,8 @@
     document.getElementById('edit-record-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('edit-record-id').value;
+      const updatedNumber = document.getElementById('edit-player-number').value.trim();
+      const updatedGrade = document.getElementById('edit-grade').value || 'D';
       const updatedName = document.getElementById('edit-name').value.trim();
       const updatedCity = document.getElementById('edit-city').value.trim();
       const updatedPhone = document.getElementById('edit-phone').value.trim();
@@ -2111,6 +2161,8 @@
       if (existing) {
         const updatedRecord = {
           ...existing,
+          playerNumber: updatedNumber,
+          grade: updatedGrade,
           name: updatedName,
           city: updatedCity,
           phone: updatedPhone,
